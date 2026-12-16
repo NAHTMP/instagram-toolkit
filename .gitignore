@@ -4,3 +4,31 @@ __pycache__/
 .env
 .env.*
 .pytest_cache/
+
+venv/
+env/
+.venv*/
+*.log
+
+# Private settings and credentials
+secrets/
+credentials/
+credentials.*
+secrets.*
+*.pem
+*.key
+*.local.toml
+
+# Personal data and generated output
+data/
+private/
+exports/
+instagram_exports/
+instagram-export*/
+*.zip
+databases/
+*.db
+*.db-*
+*.sqlite*
+snapshots/
+reports/
