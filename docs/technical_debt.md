@@ -32,3 +32,10 @@
 - **Hard links.** Retain exclusive publication to prevent overwrites.
   On unsupported volumes use a private local directory with hard links.
   Consider alternatives only if deployment needs require them.
+
+## IT-06
+
+- A03 shares A01's identity and chronology limits. A username absent from
+  the earlier export may have been renamed, omitted or seen before that
+  snapshot. Two snapshots cannot establish the first-ever follow date.
+  Real-export compatibility remains unverified.

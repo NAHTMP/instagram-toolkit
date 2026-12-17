@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. A01, A02 and A04 compare
-locally supplied relationship records. The other four agents are CLI shells.
+A modular Python toolkit for Instagram analytics and automation. A01, A02, A03 and A04 compare
+locally supplied relationship records. The other three agents are CLI shells.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -19,7 +19,7 @@ Replace the final module component with any ID below.
 | --- | --- | --- |
 | a01 | Unfollower Tracker | Two follower snapshots |
 | a02 | Non-Mutual Tracker | Instagram exports |
-| a03 | New Follower Tracker | Instagram exports |
+| a03 | New Follower Tracker | Two follower snapshots |
 | a04 | Mutual Tracker | Instagram exports |
 | a06 | Account Auditor | Authorized API operations and local data |
 | e03 | Social Graph Analyzer | Authorized relationship datasets |
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A01, A02 and A04.
+IT-02 provides the shared library used by A01, A02, A03 and A04.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -159,3 +159,25 @@ Use --help for options and --log-level INFO for diagnostics. Bare A01 and
 logging-only invocations retain the existing no-op behavior. Exit codes are
 0 for success, 2 for argument errors, 3 for rejected input and 4 for storage
 or report failures. Keep plaintext snapshots and reports out of Git.
+
+## A03 - New Follower Tracker
+
+Using the two snapshot IDs captured above, compute **current followers
+minus previous followers** by normalized username. Use the same account
+label and an earlier acquisition for the previous snapshot.
+
+```powershell
+python -m instagram_toolkit.agents.a03 --account demo --previous-snapshot-id $old --current-snapshot-id $new
+```
+
+A03 accepts the same options and exit codes as A01. Add
+`--format json --output reports/a03.json` to save a new private report.
+JSON v1 includes both IDs, UTC acquisition times, analysis time, unique
+follower counts, coverage, `observed_new_follower_count` and
+`observed_new_followers`. Each appearance retains the current source row,
+original username and optional relationship timestamp. This count may
+exceed net growth if other usernames disappeared.
+
+Results are provisional, including zero appearances. Renames and incomplete
+exports can change which usernames appear. Neither a new appearance nor
+a relationship timestamp confirms a new follow action during the interval.
