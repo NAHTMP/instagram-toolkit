@@ -168,5 +168,5 @@ def analyze(
         analyzed_at=datetime.now(UTC), source_type=source_type,
         account_label=account_label,
         snapshot_id=snapshot.snapshot_id if snapshot else None,
-        acquired_at=snapshot.acquired_at if snapshot else None,
+        acquired_at=snapshot.acquired_at.astimezone(UTC) if snapshot else None,
     )

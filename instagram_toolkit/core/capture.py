@@ -44,7 +44,8 @@ def main() -> int:
         return 4
     if export.following.state in (State.MALFORMED, State.PARTIAL):
         print("Warning: snapshot saved with damaged following data. "
-              "A01 can use it, but A02 and A04 require a fresh export.",
+              "A01 and A03 can use followers. Analyses requiring both "
+              "lists need a fresh export.",
               file=sys.stderr)
     print(item.snapshot_id)
     return 0

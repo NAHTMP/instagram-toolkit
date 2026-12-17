@@ -1,4 +1,14 @@
-# Technical debt after IT-05.1
+# Technical debt for v1.0.0
+
+## Release review
+
+- A02 and A04 now normalize offset-aware acquisition times at the analysis
+  boundary. Capture diagnostics cover both temporal agents.
+- The release workflow checks a private wheel in an isolated environment.
+  Build isolation needs access to a trusted setuptools distribution.
+- No local authorized export was available during IT-10. Compatibility with
+  real export variants remains unverified. Check authorized records locally
+  before relying on results. Never attach them to issues or releases.
 
 ## Addressed
 
@@ -15,17 +25,13 @@
 
 ## Deferred
 
-- **Real export verification.** No ignored data/ directory was available
-  for this checkpoint. Check parser shapes and counts locally against an
-  authorized export before release. Keep real records outside Git.
 - **History and identity.** Import order cannot prove export chronology.
   The identical-data warning compares parsed followers including source
   positions and metadata. It cannot identify every repeat import or prove
   two exports are identical. Verify original dates manually. Renames,
   removals and incomplete coverage keep all results provisional.
-- **CLI duplication.** A02 and A04 share argument handling and publication.
-  Their remaining dispatch is small. Revisit when another agent actually
-  needs the same input modes.
+- **CLI duplication.** Agents share argument handling and publication.
+  Keep dispatch local until a concrete inconsistency justifies extraction.
 - **JSON memory.** Rendering materializes the report. At 10,000 accounts
   per direction the largest measured report was about 1.9 MB. Defer
   streaming until realistic reports warrant the added complexity.

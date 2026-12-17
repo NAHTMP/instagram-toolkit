@@ -1,11 +1,25 @@
-# Instagram Toolkit
+# Instagram Toolkit v1.0.0
 
 A modular Python toolkit for Instagram analytics and automation. A01, A02, A03,
 A04, A06, E03 and E04 analyze local relationship records.
 No account access or online collection runs.
 
-Run from the repository root with Python 3.14 and the existing virtual
-environment active. No installation or build is required.
+## Installation
+
+Use Python 3.14 or newer. Download the wheel from the private GitHub
+release into a local directory. From that directory in PowerShell, create
+a fresh environment and install the local file without contacting an index.
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\instagram_toolkit-1.0.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m instagram_toolkit.agents.a06 --help
+```
+
+For source usage, start in the repository root. No build is required.
+Examples below use the environment's Python. Substitute
+`.\.venv\Scripts\python.exe` for `python` if the environment is inactive.
+Paths are relative to your current directory. Keep data and reports private.
 
 ```powershell
 python -m instagram_toolkit.agents.a01 --help
@@ -15,12 +29,12 @@ python -m unittest discover -s tests -v
 
 Replace the final module component with any ID below.
 
-| Module | Agent | Input or planned input |
+| Module | Agent | Input |
 | --- | --- | --- |
 | a01 | Unfollower Tracker | Two follower snapshots |
-| a02 | Non-Mutual Tracker | Instagram exports |
+| a02 | Non-Mutual Tracker | Local export or snapshot |
 | a03 | New Follower Tracker | Two follower snapshots |
-| a04 | Mutual Tracker | Instagram exports |
+| a04 | Mutual Tracker | Local export or snapshot |
 | a06 | Account Auditor | Local export or snapshot, optional earlier snapshot |
 | e03 | Social Graph Analyzer | Local export or snapshot with both lists |
 | e04 | Community Detector | Observed graph JSON, local export or snapshot |
@@ -43,7 +57,12 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by all seven agents.
+Keep `followers.json` or contiguous numbered parts starting with
+`followers_1.json` together with `following.json` in one directory.
+For a follower-only snapshot, following data is optional. Use UTF-8 JSON.
+Each row needs one object in `string_list_data` with a username in
+`value` and optional integer Unix seconds in `timestamp`. Following rows
+can supply `title` when `value` is absent.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -258,3 +277,19 @@ squared share of total degree for each group. Undefined values appear as
 unavailable or JSON null. Membership is private and provisional. Missing
 edges are unknown. Ego exports, snapshots and E03 reports cannot support
 meaningful third-party community inference. Use ignored storage.
+
+## Private release verification
+
+Run each step from the repository root with the development environment.
+The integration script captures synthetic data in temporary storage. It
+checks exact sets, arithmetic, graph coverage and the E03 to E04 handoff.
+The wheel script uses pip build isolation with setuptools, checks the
+archive against tracked package sources, installs offline in a temporary
+environment and checks all seven installed CLIs outside the checkout.
+Only the verified wheel is retained under ignored `dist/`. No upload occurs.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe tools\integration.py
+.\.venv\Scripts\python.exe tools\verify_wheel.py
+```

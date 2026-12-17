@@ -185,7 +185,7 @@ def analyze(
         source_type=source_type,
         account_label=account_label,
         snapshot_id=snapshot.snapshot_id if snapshot else None,
-        acquired_at=snapshot.acquired_at if snapshot else None,
+        acquired_at=snapshot.acquired_at.astimezone(UTC) if snapshot else None,
         follower_count=len(incoming),
         following_count=len(outgoing),
         mutual_count=len(outgoing) - len(observed),

@@ -1,5 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "instagram-toolkit"
-version = "0.1.0.dev0"
+version = "1.0.0"
+description = "Local analysis of authorized Instagram relationship records"
+readme = "README.md"
 requires-python = ">=3.14"
 dependencies = []
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["instagram_toolkit", "instagram_toolkit.*"]
+namespaces = false

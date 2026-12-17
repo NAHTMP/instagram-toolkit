@@ -29,6 +29,19 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaises(SnapshotError):
             capture("synthetic", self.item.export, datetime(2020, 1, 1))
 
+    def test_offset_snapshot_analysis(self) -> None:
+        from instagram_toolkit.agents.a02.analyzer import analyze as difference
+        from instagram_toolkit.agents.a04.analyzer import analyze as intersection
+
+        export = parse({"followers.json": b"[]",
+                        "following.json": b'{"relationships_following":[]}'})
+        item = replace(self.item, export=export, acquired_at=self.when)
+        for analyze in (difference, intersection):
+            with self.subTest(agent=analyze.__module__):
+                result = analyze(export.followers, export.following, snapshot=item)
+                self.assertIs(result.acquired_at.tzinfo, UTC)
+                self.assertEqual(result.acquired_at, self.when)
+
     def test_round_trip(self) -> None:
         raw = serialize(self.item)
         self.assertEqual(deserialize(raw), self.item)

@@ -4,6 +4,10 @@ __pycache__/
 .env
 .env.*
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+*.whl
 
 venv/
 env/
@@ -18,6 +22,11 @@ secrets.*
 *.pem
 *.key
 *.local.toml
+.pypirc
+*.p12
+*.pfx
+tokens.json
+token.json
 
 # Personal data and generated output
 data/
@@ -37,3 +46,5 @@ reports/
 followers.json
 followers_*.json
 following.json
+following_*.json
+/instagram-*/

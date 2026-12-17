@@ -2,7 +2,9 @@
 
 The flat package layout supports running modules directly from the checkout.
 Project metadata targets the verified Python 3.14 series and newer.
-Distribution packaging is deferred.
+The wheel uses setuptools in an isolated build. Only the instagram_toolkit
+package and distribution metadata belong in the wheel. Runtime dependencies
+are exclusively from the standard library.
 
 - Keep package initializers free of registration and execution side effects.
 - Each agents/<id>/__main__.py owns its parser and per-run configuration.
