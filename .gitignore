@@ -32,3 +32,8 @@ databases/
 *.sqlite*
 snapshots/
 reports/
+
+# Relationship exports accidentally placed outside data/
+followers.json
+followers_*.json
+following.json
