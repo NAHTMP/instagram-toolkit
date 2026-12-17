@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
 A modular Python toolkit for Instagram analytics and automation. A01, A02, A03,
-A04, A06 and E03 analyze local relationship records. E04 is a CLI shell.
+A04, A06, E03 and E04 analyze local relationship records.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -23,7 +23,7 @@ Replace the final module component with any ID below.
 | a04 | Mutual Tracker | Instagram exports |
 | a06 | Account Auditor | Local export or snapshot, optional earlier snapshot |
 | e03 | Social Graph Analyzer | Local export or snapshot with both lists |
-| e04 | Community Detector | Authorized relationship datasets |
+| e04 | Community Detector | Observed graph JSON, local export or snapshot |
 
 API access cannot be assumed to provide complete follower or following lists.
 
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A01, A02, A03, A04, A06 and E03.
+IT-02 provides the shared library used by all seven agents.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -226,3 +226,35 @@ edges whose reverse is observed. Degree centrality is (in + out) /
 (2 × (n − 1)), normalized to [0, 1]. Two empty lists leave only the
 central vertex. Undefined metrics are unavailable in text and null in
 JSON. These measures describe the supplied graph, not network-wide coverage.
+
+## E04 - Community Detector
+
+```powershell
+python -m instagram_toolkit.agents.e04 --graph data/observed.json --max-iterations 100
+python -m instagram_toolkit.agents.e04 --graph data/observed.json --format json --output reports/groups.json
+python -m instagram_toolkit.agents.e04 --export data/demo
+python -m instagram_toolkit.agents.e04 --account demo --snapshot-id $new
+```
+
+Use authorized local JSON up to 32 MiB. Supply unique, case-sensitive,
+printable string IDs without outer whitespace, or E03 vertex objects with
+an id field. Declare both endpoints of every directed edge. No self-loops.
+Only vertices and edges are read. Example input follows.
+
+```json
+{"vertices":["a","b","c","d"],"edges":[["a","b"],["b","c"],["c","a"]]}
+```
+
+Repeated and reciprocal edges collapse into one undirected link. Each
+vertex starts with its own label. A pass updates labels immediately in
+ascending degree then ID order. A tied incumbent stays, otherwise the
+smallest most frequent neighbor label wins. Convergence requires a pass
+without changes or no links. The default limit is 100 passes.
+
+Communities C1, C2 and so on are ordered by smallest member ID. Isolates
+remain singletons. Density divides internal links by possible unordered
+pairs. Modularity sums internal links divided by total links minus the
+squared share of total degree for each group. Undefined values appear as
+unavailable or JSON null. Membership is private and provisional. Missing
+edges are unknown. Ego exports, snapshots and E03 reports cannot support
+meaningful third-party community inference. Use ignored storage.

@@ -1,15 +1,13 @@
 """Build only the relationships observed around one account."""
 
 from dataclasses import dataclass
-from itertools import chain
 
 from instagram_toolkit.core.exceptions import ValidationError
 from instagram_toolkit.core.graph import DirectedGraph
 from instagram_toolkit.core.models import Export, Snapshot
 from instagram_toolkit.core.normalization import username_key
-from instagram_toolkit.core.validation import require_usable
+from instagram_toolkit.core.ego import EGO, build_ego
 
-EGO = "@ego"  # Cannot collide with a normalized Instagram username.
 COVERAGE = (
     "Coverage is unknown. Metrics describe observed edges only. "
     "Missing edges, including all third-party connections, are unknown."
@@ -48,19 +46,4 @@ class Result:
 
 
 def analyze(data: Export | Snapshot) -> Result:
-    if type(data) is Snapshot:
-        data.validate()
-        export = data.export
-        source = "snapshot"
-    elif type(data) is Export:
-        data.validate()
-        export = data
-        source = data.source_type
-    else:
-        raise ValidationError("expected export or snapshot")
-    followers = require_usable(export.followers)
-    following = require_usable(export.following)
-    edges = chain(((row.account.username, EGO) for row in followers),
-                  ((EGO, row.account.username) for row in following))
-    duplicates = len(export.followers.warnings) + len(export.following.warnings)
-    return Result(DirectedGraph(edges, vertices=(EGO,)), source, duplicates)
+    return Result(*build_ego(data))

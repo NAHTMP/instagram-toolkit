@@ -29,13 +29,19 @@ def _path(value: str) -> Path:
     return Path(value)
 
 
-def relationship_arguments(description: str, *, history: bool = False) -> argparse.Namespace:
+def relationship_arguments(description: str, *, history: bool = False,
+                           graph: bool = False) -> argparse.Namespace:
     parser = create_parser(description)
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--export", type=_path, metavar="PATH",
                         help="Local export directory or ZIP with both lists")
     inputs.add_argument("--snapshot-id", metavar="ID",
                         help="Stored snapshot ID (requires --account)")
+    if graph:
+        inputs.add_argument("--graph", type=_path, metavar="PATH",
+                            help="Authorized graph JSON with vertices and edges")
+        parser.add_argument("--max-iterations", type=int, default=100,
+                            help="Positive label propagation pass limit (default 100)")
     if history:
         inputs.add_argument("--current-snapshot-id", dest="snapshot_id",
                             metavar="ID", help="Alias for --snapshot-id")
@@ -56,6 +62,8 @@ def relationship_arguments(description: str, *, history: bool = False) -> argpar
         parser.error("invalid arguments. See --help for supported options")
     if args.account is not None and not args.account.strip():
         parser.error("provide a nonblank account label")
+    if graph and args.max_iterations < 1:
+        parser.error("--max-iterations must be positive")
     if history and args.previous_snapshot_id is not None:
         if not args.snapshot_id or not args.previous_snapshot_id.strip():
             parser.error("history requires previous and current snapshot IDs")
@@ -64,12 +72,13 @@ def relationship_arguments(description: str, *, history: bool = False) -> argpar
             parser.error("snapshot mode requires an ID and --account")
     elif args.snapshot_dir is not None:
         parser.error("--snapshot-dir requires --snapshot-id")
-    elif args.export is None:
+    elif args.export is None and not (graph and args.graph is not None):
         # Preserve the IT-01 logging-only invocation.
         options = sys.argv[1:]
         if options not in (["--log-level", args.log_level],
                            [f"--log-level={args.log_level}"]):
-            parser.error("supply --export or --snapshot-id with --account")
+            choices = "--graph, --export" if graph else "--export"
+            parser.error(f"supply {choices} or --snapshot-id with --account")
     return args
 
 

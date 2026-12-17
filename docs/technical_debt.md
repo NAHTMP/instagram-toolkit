@@ -51,3 +51,11 @@
   Third-party connectivity and wider network density remain unknown.
 - Graph JSON includes usernames and materializes all edges in memory.
   Consider streaming only if report sizes become a practical constraint.
+
+## IT-09
+
+- Label propagation can merge distinct groups and depends on vertex IDs
+  for tie-breaking. Community IDs are local to each partition.
+- Ego-only data lacks observations between neighbors. Use authorized
+  multi-account graph data for exploratory grouping. JSON input is capped
+  at 32 MiB because parsing and projection hold the graph in memory.
