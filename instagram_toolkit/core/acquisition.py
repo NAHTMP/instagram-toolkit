@@ -32,7 +32,7 @@ def _read(
     cap = min(remaining, limits.member)
     if size > cap:
         raise ExportError("input exceeds byte limit")
-    data = stream.read(cap + 1)
+    data = stream.read(size + 1)
     if len(data) != size:
         raise ExportError("size mismatch")
     return data

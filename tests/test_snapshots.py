@@ -37,6 +37,16 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), raw)
         self.assertEqual(load("synthetic-A", self.item.snapshot_id), self.item)
 
+    def test_oversized_file_rejected_before_decode(self) -> None:
+        from unittest.mock import patch
+
+        save(self.item)
+        with (patch("instagram_toolkit.core.snapshots.MAX_BYTES", 1),
+              patch("instagram_toolkit.core.snapshots.deserialize") as decode):
+            with self.assertRaises(SnapshotError):
+                load(self.item.account_label, self.item.snapshot_id)
+            decode.assert_not_called()
+
     def test_duplicate(self) -> None:
         path = save(self.item)
         with self.assertRaises(SnapshotError):

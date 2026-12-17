@@ -4,7 +4,7 @@ import hashlib
 import json
 from dataclasses import asdict
 from datetime import UTC, datetime
-from os import fsync, link
+from os import fstat, fsync, link
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID, uuid4
@@ -148,7 +148,14 @@ def load(
         if path.is_symlink() or not path.is_file():
             raise SnapshotError("missing or unsafe snapshot")
         with path.open("rb") as stream:
-            snapshot = deserialize(stream.read(MAX_BYTES + 1))
+            # Bound allocation by the open file, even for tiny snapshots.
+            size = fstat(stream.fileno()).st_size
+            if size > MAX_BYTES:
+                raise SnapshotError("snapshot exceeds limit")
+            raw = stream.read(size + 1)
+            if len(raw) != size:
+                raise SnapshotError("snapshot size changed during read")
+            snapshot = deserialize(raw)
     except (ValueError, OSError, TypeError, AttributeError):
         raise SnapshotError("invalid ID or unreadable snapshot") from None
     if snapshot.account_label != label or snapshot.snapshot_id != snapshot_id:

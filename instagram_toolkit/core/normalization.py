@@ -1,7 +1,7 @@
 """Pure field conversions."""
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from .exceptions import ValidationError
 from .models import Account
@@ -26,4 +26,5 @@ def timestamp(value: object) -> datetime:
         value = int(value)
     if type(value) is not int or not 0 <= value <= 253402300799:
         raise ValidationError("invalid_timestamp")
-    return datetime.fromtimestamp(value, UTC)
+    # Windows fromtimestamp cannot represent the full accepted UTC range.
+    return datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=value)

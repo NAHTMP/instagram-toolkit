@@ -65,6 +65,9 @@ def main() -> int:
         current = load(args.account, args.current_snapshot_id,
                        root=args.snapshot_dir)
         content = _render(analyze(previous, current), args.format)
+        if previous.export.followers == current.export.followers:
+            print("Warning: identical follower datasets. Check that you "
+                  "imported two different exports.", file=sys.stderr)
     except (SnapshotError, ValidationError, OSError):
         print("A01: check account, follower data and snapshot IDs. "
               "Previous acquisition must be strictly earlier.", file=sys.stderr)

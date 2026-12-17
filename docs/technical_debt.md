@@ -1,21 +1,34 @@
-# Technical debt
+# Technical debt after IT-05.1
 
-## IT-04
+## Addressed
 
-- A02 and A04 share CLI arguments and report publication. Each still handles
-  its own input dispatch and output formatting. Revisit the remaining
-  duplication in IT-05.1 if another agent needs the same workflow.
-- Before release, verify the two-direction import with an authorized local
-  Instagram export. Current coverage uses synthetic fixtures. Never commit
-  real exports or reports.
-- JSON reports are built in memory. Assess streaming only if real workloads
-  show memory pressure. Hard-link support is required for file publication.
+- Snapshot and export reads now request the source size plus one byte
+  after checking the configured limit. This avoids reserving the entire
+  limit for small files. Snapshot reads reject size changes and still
+  verify the checksum, account identity and dataset invariants.
+- Unix seconds within the documented UTC range now use epoch arithmetic.
+  Windows rejected the previous conversion at the upper bound.
+- Capture warns on stderr when a saved snapshot contains malformed or
+  partial following data. Usable followers remain available to A01.
+- A01 warns when both parsed follower datasets are identical. It still
+  permits legitimate unchanged lists and reports zero disappearances.
 
-## IT-05
+## Deferred
 
-- Capture timestamps reflect local ingestion. For historical comparisons,
-  users must verify source ordering. At IT-05.1 review whether export date
-  evidence is available separately and how to flag repeat imports of the
-  same export without rejecting legitimate unchanged follower lists.
-- A01 matches usernames. Renames, account removal and export omissions
-  cannot be distinguished from unfollows. Real export verification is pending.
+- **Real export verification.** No ignored data/ directory was available
+  for this checkpoint. Check parser shapes and counts locally against an
+  authorized export before release. Keep real records outside Git.
+- **History and identity.** Import order cannot prove export chronology.
+  The identical-data warning compares parsed followers including source
+  positions and metadata. It cannot identify every repeat import or prove
+  two exports are identical. Verify original dates manually. Renames,
+  removals and incomplete coverage keep all results provisional.
+- **CLI duplication.** A02 and A04 share argument handling and publication.
+  Their remaining dispatch is small. Revisit when another agent actually
+  needs the same input modes.
+- **JSON memory.** Rendering materializes the report. At 10,000 accounts
+  per direction the largest measured report was about 1.9 MB. Defer
+  streaming until realistic reports warrant the added complexity.
+- **Hard links.** Retain exclusive publication to prevent overwrites.
+  On unsupported volumes use a private local directory with hard links.
+  Consider alternatives only if deployment needs require them.

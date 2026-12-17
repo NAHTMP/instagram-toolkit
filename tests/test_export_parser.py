@@ -91,6 +91,15 @@ class ParserTests(unittest.TestCase):
             self.assertEqual(data.state, State.MALFORMED)
             self.assertEqual(data.warnings[0].index, 0)
 
+    def test_utc_limit_is_platform_independent(self) -> None:
+        last = 253402300799
+        data = parse({F: encode([row(seconds=last)])}).followers
+        record, = require_usable(data)
+        self.assertEqual(record.occurred_at,
+                         datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC))
+        with self.assertRaises(ValidationError):
+            timestamp(last + 1)
+
     def test_bad_timestamp(self) -> None:
         for value in (-1, True, 0.2, "?", 10**13, None):
             data = parse({F: encode([row(), row(seconds=value)])}).followers

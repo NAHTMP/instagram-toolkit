@@ -8,6 +8,7 @@ from pathlib import Path
 from .acquisition import load_export
 from .cli import _path, configure_logging, create_parser
 from .exceptions import ExportError, SnapshotError, ValidationError
+from .models import State
 from .snapshots import capture, save
 from .validation import require_usable
 
@@ -41,6 +42,10 @@ def main() -> int:
         print("Cannot save snapshot. Check storage and hard-link support.",
               file=sys.stderr)
         return 4
+    if export.following.state in (State.MALFORMED, State.PARTIAL):
+        print("Warning: snapshot saved with damaged following data. "
+              "A01 can use it, but A02 and A04 require a fresh export.",
+              file=sys.stderr)
     print(item.snapshot_id)
     return 0
 

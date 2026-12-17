@@ -78,7 +78,7 @@ class TemporalTests(unittest.TestCase):
                 analyze(bad, snapshot(1, A))
 
     def test_capture_and_compare(self) -> None:
-        def run(module, *args, code=0):
+        def run(module, *args, code=0, warning=None):
             result = subprocess.run(
                 [sys.executable, "-m", "instagram_toolkit." + module,
                  "--account", "synthetic", "--snapshot-dir", str(storage),
@@ -86,6 +86,9 @@ class TemporalTests(unittest.TestCase):
                 text=True, encoding="utf-8", timeout=15,
             )
             self.assertEqual(result.returncode, code, result.stderr)
+            if warning:
+                self.assertIn(warning, result.stderr)
+                self.assertNotIn(B, result.stderr)
             return result.stdout.strip()
 
         with tempfile.TemporaryDirectory() as folder:
@@ -106,3 +109,13 @@ class TemporalTests(unittest.TestCase):
             run(*args, "--output", target, code=4)
             run(*args[:-1], old, code=3)
             run("agents.a01", "--previous-snapshot-id", old, code=2)
+
+            # Preserve usable followers and keep diagnostics off stdout.
+            (source.parent / "following.json").write_bytes(b"{")
+            repeated = run("core.capture", "--export", source.parent,
+                           warning="damaged following data")
+            unchanged = run("agents.a01", "--previous-snapshot-id", new,
+                            "--current-snapshot-id", repeated, "--format",
+                            "json", warning="identical follower datasets")
+            self.assertEqual(json.loads(unchanged)["observed_unfollower_count"],
+                             0)
