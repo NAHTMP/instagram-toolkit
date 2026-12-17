@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. A02 compares
-locally supplied relationship records. The other six agents are CLI shells.
+A modular Python toolkit for Instagram analytics and automation. A02 and A04 compare
+locally supplied relationship records. The other five agents are CLI shells.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A02.
+IT-02 provides the shared library used by A02 and A04.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -107,3 +107,22 @@ for output failure. A logging-only invocation remains a successful no-op.
 or private storage outside the repository. Choose a fresh filename each time.
 File publication needs hard links. No accounts are modified. Real Instagram
 export compatibility remains unverified. See the [A02 contract](docs/architecture.md#a02-analysis).
+
+## A04 - Mutual Tracker
+
+A04 lists normalized usernames observed in both the follower and following
+datasets. Results are provisional, even with zero matches. Coverage is
+unknown and usernames can change or be reused. Verification is synthetic
+only. Real Instagram export compatibility remains unverified.
+
+```powershell
+python -m instagram_toolkit.agents.a04 --export data/example
+python -m instagram_toolkit.agents.a04 --export data/example.zip --format json --output reports/a04.json
+python -m instagram_toolkit.agents.a04 --snapshot-id 11111111111141118111111111111111 --account synthetic --snapshot-dir snapshots
+```
+
+Use the A02 options, exit codes and private file precautions above. Replace
+the sample ID and label with your own. Both lists must pass core validation.
+JSON v1 includes counts, source metadata, UTC analysis time, completeness
+and warnings. Each entry in `mutual` pairs the original `follower` and
+`following` records, including their separate optional event timestamps.

@@ -1,64 +1,22 @@
 """Run A02 against a local export or an existing snapshot."""
 
-import argparse
 import json
 import logging
-import os
+import os  # Retain the existing publication test patch point.
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 from instagram_toolkit.core.acquisition import load_export
-from instagram_toolkit.core.cli import configure_logging, create_parser
+from instagram_toolkit.core.cli import (
+    configure_logging, relationship_arguments, write_report as _write,
+)
 from instagram_toolkit.core.exceptions import (
     ExportError, SnapshotError, ValidationError,
 )
 from instagram_toolkit.core.snapshots import load
 
 from .analyzer import Result, analyze
-
-
-def _path(value: str) -> Path:
-    if not value.strip():
-        raise argparse.ArgumentTypeError("provide a nonblank path")
-    return Path(value)
-
-
-def _arguments() -> argparse.Namespace:
-    parser = create_parser("A02 - Non-Mutual Tracker (observed records only)")
-    inputs = parser.add_mutually_exclusive_group()
-    inputs.add_argument("--export", type=_path, metavar="PATH",
-                        help="Local export directory or ZIP with both lists")
-    inputs.add_argument("--snapshot-id", metavar="ID",
-                        help="Stored snapshot ID (requires --account)")
-    parser.add_argument("--account", metavar="LABEL", help="Account label")
-    parser.add_argument("--snapshot-dir", type=_path, metavar="PATH",
-                        help="Snapshot root (default: snapshots)")
-    parser.add_argument("--format", choices=("text", "json"))
-    parser.add_argument("--output", type=_path, metavar="PATH",
-                        help="Write a new private UTF-8 report")
-    # argparse errors may otherwise echo private labels and paths.
-    parser.exit_on_error = False
-    parser.allow_abbrev = False
-    try:
-        args = parser.parse_args()
-    except argparse.ArgumentError:
-        parser.error("invalid arguments. See --help for supported options")
-    if args.account is not None and not args.account.strip():
-        parser.error("provide a nonblank account label")
-    if args.snapshot_id is not None:
-        if not args.snapshot_id or not args.account:
-            parser.error("snapshot mode requires an ID and --account")
-    elif args.snapshot_dir is not None:
-        parser.error("--snapshot-dir requires --snapshot-id")
-    elif args.export is None:
-        # Preserve the IT-01 logging-only invocation.
-        options = sys.argv[1:]
-        if options not in (["--log-level", args.log_level],
-                           [f"--log-level={args.log_level}"]):
-            parser.error("supply --export or --snapshot-id with --account")
-    return args
 
 
 def _render(result: Result, fmt: str | None) -> str:
@@ -88,18 +46,10 @@ def _render(result: Result, fmt: str | None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _write(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as tmp:
-        tmp.write(content.encode("utf-8"))
-        tmp.flush()
-        os.fsync(tmp.fileno())
-        tmp.close()
-        os.link(tmp.name, path)
-
-
 def main() -> int:
-    args = _arguments()
+    args = relationship_arguments(
+        "A02 - Non-Mutual Tracker (observed records only)"
+    )
     configure_logging(args.log_level)
     logger = logging.getLogger(__package__)
     if args.export is None and args.snapshot_id is None:
