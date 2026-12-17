@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
 A modular Python toolkit for Instagram analytics and automation. A01, A02, A03,
-A04 and A06 analyze local relationship records. E03 and E04 are CLI shells.
+A04, A06 and E03 analyze local relationship records. E04 is a CLI shell.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -22,7 +22,7 @@ Replace the final module component with any ID below.
 | a03 | New Follower Tracker | Two follower snapshots |
 | a04 | Mutual Tracker | Instagram exports |
 | a06 | Account Auditor | Local export or snapshot, optional earlier snapshot |
-| e03 | Social Graph Analyzer | Authorized relationship datasets |
+| e03 | Social Graph Analyzer | Local export or snapshot with both lists |
 | e04 | Community Detector | Authorized relationship datasets |
 
 API access cannot be assumed to provide complete follower or following lists.
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A01, A02, A03, A04 and A06.
+IT-02 provides the shared library used by A01, A02, A03, A04, A06 and E03.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -202,3 +202,27 @@ Snapshots are ordered by acquisition time. Coverage is unknown, so all
 results are provisional. Duplicate warnings are summarized by list.
 Reports contain private aggregates. Shared output protection and exit
 codes apply. No account access or engagement estimates are involved.
+
+## E03 - Social Graph Analyzer
+
+```powershell
+python -m instagram_toolkit.agents.e03 --export data/demo
+python -m instagram_toolkit.agents.e03 --account demo --snapshot-id $new --format json --output reports/graph.json
+```
+
+Supply both lists in a directory, ZIP or snapshot. Followers point to
+`@ego`, and `@ego` points to followed usernames. This reserved ID keeps
+the central account separate from normalized usernames. Missing edges
+are unknown. No connections between third parties are inferred.
+
+JSON v1 lists sorted vertices with degrees, directed edges as
+`[source, target]`, reciprocal pairs once each, and weak components
+computed ignoring direction. Reports contain private usernames and
+relationships. Use ignored storage. Existing files are protected.
+
+All metrics are provisional. With n vertices and m directed edges,
+observed density is m / (n × (n − 1)). Reciprocity is the fraction of
+edges whose reverse is observed. Degree centrality is (in + out) /
+(2 × (n − 1)), normalized to [0, 1]. Two empty lists leave only the
+central vertex. Undefined metrics are unavailable in text and null in
+JSON. These measures describe the supplied graph, not network-wide coverage.

@@ -44,3 +44,10 @@
 
 - Official API integration is deferred. A06 uses local relationship data only.
   Unknown coverage and export timing can distort net follower changes.
+
+## IT-08
+
+- Ego-only exports produce one weak component even with no observed edges.
+  Third-party connectivity and wider network density remain unknown.
+- Graph JSON includes usernames and materializes all edges in memory.
+  Consider streaming only if report sizes become a practical constraint.
