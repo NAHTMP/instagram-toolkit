@@ -110,8 +110,9 @@ def _directory(label: str, root: Path = Path("snapshots")) -> Path:
     return folder
 
 
-def save(snapshot: Snapshot) -> Path:
-    folder = _directory(snapshot.account_label)
+def save(snapshot: Snapshot, *, root: Path = Path("snapshots")) -> Path:
+    """Publish under the same account-scoped root used by load()."""
+    folder = _directory(snapshot.account_label, root)
     raw = serialize(snapshot)
     deserialize(raw)
     target = folder / f"{snapshot.snapshot_id}.json"

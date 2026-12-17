@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. A02 and A04 compare
-locally supplied relationship records. The other five agents are CLI shells.
+A modular Python toolkit for Instagram analytics and automation. A01, A02 and A04 compare
+locally supplied relationship records. The other four agents are CLI shells.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -17,7 +17,7 @@ Replace the final module component with any ID below.
 
 | Module | Agent | Input or planned input |
 | --- | --- | --- |
-| a01 | Unfollower Tracker | Instagram exports |
+| a01 | Unfollower Tracker | Two follower snapshots |
 | a02 | Non-Mutual Tracker | Instagram exports |
 | a03 | New Follower Tracker | Instagram exports |
 | a04 | Mutual Tracker | Instagram exports |
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A02 and A04.
+IT-02 provides the shared library used by A01, A02 and A04.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -126,3 +126,36 @@ the sample ID and label with your own. Both lists must pass core validation.
 JSON v1 includes counts, source metadata, UTC analysis time, completeness
 and warnings. Each entry in `mutual` pairs the original `follower` and
 `following` records, including their separate optional event timestamps.
+
+## A01 - Unfollower Tracker
+
+Compare **previous followers minus current followers** by normalized username.
+Capture two authorized exports for the same account, older first. The shared
+capture command accepts a directory, ZIP or supported follower JSON. It needs
+usable followers and preserves any following dataset for other agents.
+It prints the new snapshot ID to stdout. Check that each capture succeeds.
+
+```powershell
+$old = python -m instagram_toolkit.core.capture --account demo --export data/older.zip
+$new = python -m instagram_toolkit.core.capture --account demo --export data/newer.zip
+python -m instagram_toolkit.agents.a01 --account demo --previous-snapshot-id $old --current-snapshot-id $new
+```
+
+Both commands default to the ignored `snapshots/` root. Pass the same
+`--snapshot-dir PATH` to all three invocations for a different private root.
+Use the same exact account label and distinct IDs with strictly increasing
+UTC acquisition times. These times record local import. Verify the actual
+export dates yourself, especially when importing historical archives.
+
+A01 defaults to text. Add `--format json --output reports/a01.json` for a
+new private UTF-8 report. JSON v1 includes both IDs, acquisition times,
+unique follower counts, analysis time, coverage, observed_unfollower_count
+and observed_unfollowers with original earlier relationship metadata.
+Following data is unnecessary. Equal lists and valid empty lists are allowed.
+Coverage is unknown. Missing usernames may reflect renames or incomplete
+exports, so even a zero result is provisional. No unfollow action is confirmed.
+
+Use --help for options and --log-level INFO for diagnostics. Bare A01 and
+logging-only invocations retain the existing no-op behavior. Exit codes are
+0 for success, 2 for argument errors, 3 for rejected input and 4 for storage
+or report failures. Keep plaintext snapshots and reports out of Git.
