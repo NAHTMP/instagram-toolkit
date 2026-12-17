@@ -1,295 +1,245 @@
-# Instagram Toolkit v1.0.0
+# Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. A01, A02, A03,
-A04, A06, E03 and E04 analyze local relationship records.
-No account access or online collection runs.
+Analyze Instagram follower relationships on your own machine using Python 3.14+
+and the standard library. Seven independent command-line tools compare exports,
+track changes between snapshots, summarize reciprocity and explore the structure
+of observed social graphs.
+
+**No login, credentials or live requests are required.** The toolkit processes
+files you supply. It never follows, unfollows or modifies an account.
+
+[Download v1.0.0](https://github.com/NAHTMP/instagram-toolkit/releases/tag/v1.0.0)
+· [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md)
+
+## What can you learn?
+
+| Agent | Question | Calculation |
+| --- | --- | --- |
+| A01 · Unfollower Tracker | Which usernames disappeared? | Previous followers minus current followers |
+| A02 · Non-Mutual Tracker | Which accounts do I follow that are missing from my followers? | Following minus followers |
+| A03 · New Follower Tracker | Which usernames appeared? | Current followers minus previous followers |
+| A04 · Mutual Tracker | Which usernames appear in both lists? | Intersection of followers and following |
+| A06 · Account Auditor | How do the counts, ratios and trends fit together? | Unique counts, one-sided counts, reciprocity, follower-to-following ratio and optional net growth |
+| E03 · Social Graph Analyzer | What does the observed network look like? | Directed edges, degrees, centrality, reciprocal pairs, density and weak components |
+| E04 · Community Detector | Which vertices group together in a supplied graph? | Deterministic label propagation, community sizes, internal density, isolates and modularity |
+
+All results are **provisional**. A username missing from an export is evidence
+of a difference in the supplied records. It cannot establish that someone
+unfollowed you. Real-world Instagram export compatibility remains unverified.
 
 ## Installation
 
-Use Python 3.14 or newer. Download the wheel from the private GitHub
-release into a local directory. From that directory in PowerShell, create
-a fresh environment and install the local file without contacting an index.
+Use Python 3.14 or newer. The examples use Windows PowerShell and a virtual
+environment. Choose one installation method.
+
+### Install the release wheel
+
+Download `instagram_toolkit-1.0.0-py3-none-any.whl` from the
+[GitHub release](https://github.com/NAHTMP/instagram-toolkit/releases/tag/v1.0.0).
+Run these commands from the directory containing the wheel.
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-index --no-deps .\instagram_toolkit-1.0.0-py3-none-any.whl
-.\.venv\Scripts\python.exe -m instagram_toolkit.agents.a06 --help
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install --no-index --no-deps .\instagram_toolkit-1.0.0-py3-none-any.whl
+& $py -m instagram_toolkit.agents.a06 --help
 ```
 
-For source usage, start in the repository root. No build is required.
-Examples below use the environment's Python. Substitute
-`.\.venv\Scripts\python.exe` for `python` if the environment is inactive.
-Paths are relative to your current directory. Keep data and reports private.
+### Run from source
 
 ```powershell
-python -m instagram_toolkit.agents.a01 --help
-python -m instagram_toolkit.agents.a01 --log-level INFO
-python -m unittest discover -s tests -v
+git clone https://github.com/NAHTMP/instagram-toolkit.git
+Set-Location instagram-toolkit
+py -3.14 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m instagram_toolkit.agents.a06 --help
 ```
 
-Replace the final module component with any ID below.
+No build step is required from the repository root. Keep the same PowerShell
+session for the examples below, or set `$py` again in your working directory.
 
-| Module | Agent | Input |
-| --- | --- | --- |
-| a01 | Unfollower Tracker | Two follower snapshots |
-| a02 | Non-Mutual Tracker | Local export or snapshot |
-| a03 | New Follower Tracker | Two follower snapshots |
-| a04 | Mutual Tracker | Local export or snapshot |
-| a06 | Account Auditor | Local export or snapshot, optional earlier snapshot |
-| e03 | Social Graph Analyzer | Local export or snapshot with both lists |
-| e04 | Community Detector | Observed graph JSON, local export or snapshot |
+## Try all seven agents with fictional data
 
-API access cannot be assumed to provide complete follower or following lists.
-
-Each agent owns its entry point and may use shared code in
-`instagram_toolkit.core`. Agents must remain independent. See
-[architecture and conventions](docs/architecture.md).
-
-Keep personal inputs under `data/`, secrets under `secrets/`, and
-generated files under `snapshots/` or `reports/`. These paths are ignored.
-Review staged files for sensitive content before committing.
-
-## Local relationship imports
-
-Request a JSON export for one account through Instagram's own export tools.
-Include followers and following, choose the full date range, and keep the
-original filenames. Put the ZIP, extracted directory or single JSON file
-under ignored `data/`. Run from the repository root. No sign-in, network
-access or extraction is performed by the toolkit.
-
-Keep `followers.json` or contiguous numbered parts starting with
-`followers_1.json` together with `following.json` in one directory.
-For a follower-only snapshot, following data is optional. Use UTF-8 JSON.
-Each row needs one object in `string_list_data` with a username in
-`value` and optional integer Unix seconds in `timestamp`. Following rows
-can supply `title` when `value` is absent.
-**Coverage is synthetic only. Real export compatibility is unverified.**
-
-```python
-from datetime import UTC, datetime
-from pathlib import Path
-
-from instagram_toolkit.core.acquisition import load_export
-from instagram_toolkit.core.snapshots import capture, load, save
-from instagram_toolkit.core.validation import require_usable
-
-export = load_export(Path("data/example.zip"))
-snapshot = capture("local-example", export, datetime.now(UTC))
-save(snapshot)
-stored = load(snapshot.account_label, snapshot.snapshot_id)
-followers = require_usable(stored.export.followers)
-```
-
-Here the acquisition time is local ingestion time. Supply a known acquisition
-time instead when available. Always inspect warnings and completeness before
-using records. A successful import alone cannot establish full coverage.
-
-Supported inputs include follower arrays or `relationships_followers`
-wrappers and `relationships_following` objects. Usernames are trimmed,
-lowercased and deduplicated. Missing, malformed and partial results fail
-the usability check. Snapshot v1 is local UTF-8 JSON under `snapshots/`.
-See [the core contract](docs/architecture.md#local-relationship-data)
-for field requirements, limits, errors, storage and agent integration.
-
-## A02 - Non-Mutual Tracker
-
-A02 computes **Following minus Followers** by normalized username. It lists
-accounts found only in the supplied following records. Results are always
-provisional. Missing records can reflect incomplete coverage, username
-changes or reuse. Zero differences cannot prove every relationship is mutual.
-
-From the checkout root, select one local source. For an extracted export or
-ZIP, include both JSON datasets from the same authorized account. A single
-one-direction file is insufficient. An account label is optional in this mode.
+This example creates a fresh temporary directory and two small
+synthetic exports. It works with either installation method.
 
 ```powershell
-python -m instagram_toolkit.agents.a02 --help
-python -m instagram_toolkit.agents.a02 --export data/example
-python -m instagram_toolkit.agents.a02 --export data/example.zip --format json --account synthetic --output reports/a02.json
+$demo = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$before = New-Item -ItemType Directory -Path (Join-Path $demo.FullName "before")
+$after = New-Item -ItemType Directory -Path (Join-Path $demo.FullName "after")
+$store = Join-Path $demo.FullName "snapshots"
+$graph = Join-Path $demo.FullName "graph.json"
+
+function ConvertTo-DemoRows([string[]]$Names) {
+    foreach ($name in $Names) {
+        @{ string_list_data = @(@{ value = $name }) }
+    }
+}
+
+$previous = @(ConvertTo-DemoRows -Names "demo_a","demo_b","demo_c")
+$current = @(ConvertTo-DemoRows -Names "demo_b","demo_c","demo_d","demo_e")
+$outgoing = @{ relationships_following = @(ConvertTo-DemoRows -Names "demo_c","demo_e","demo_f") }
+ConvertTo-Json -InputObject $previous -Depth 6 | Set-Content (Join-Path $before.FullName "followers.json") -Encoding UTF8
+ConvertTo-Json -InputObject $current -Depth 6 | Set-Content (Join-Path $after.FullName "followers.json") -Encoding UTF8
+ConvertTo-Json -InputObject $outgoing -Depth 6 | Set-Content (Join-Path $after.FullName "following.json") -Encoding UTF8
 ```
 
-For a saved snapshot, use its exact account label and ID. Replace the
-fictional ID below. The optional root defaults to `snapshots/` and contains
-the account directories.
+### Compare two snapshots
+
+Capture the older export first. Each capture prints a unique snapshot ID.
+Use the same account label and snapshot directory throughout.
 
 ```powershell
-python -m instagram_toolkit.agents.a02 --snapshot-id 11111111111141118111111111111111 --account synthetic --snapshot-dir snapshots --format json --log-level INFO
+$account = @("--account", "demo", "--snapshot-dir", $store)
+$old = & $py -m instagram_toolkit.core.capture @account --export $before.FullName
+$new = & $py -m instagram_toolkit.core.capture @account --export $after.FullName
+$history = @("--previous-snapshot-id", $old, "--current-snapshot-id", $new)
+
+& $py -m instagram_toolkit.agents.a01 @account @history
+& $py -m instagram_toolkit.agents.a03 @account @history
+& $py -m instagram_toolkit.agents.a06 @account @history --format json
 ```
 
-Default text shows counts, normalized names and uncertainty. JSON v1 adds
-original references, timestamps, provenance and validation warnings.
-Results go to stdout or a new UTF-8 file. Diagnostics go to stderr.
-Exit codes are 0 for success, 2 for arguments, 3 for rejected input and 4
-for output failure. A logging-only invocation remains a successful no-op.
+A01 reports `demo_a` as missing. A03 reports `demo_d` and `demo_e` as
+new appearances. A06 reports net growth of one follower. The counts reconcile
+as **3 previous + 2 appearances − 1 disappearance = 4 current**.
 
-**Reports contain private plaintext.** Use the ignored `reports/` directory
-or private storage outside the repository. Choose a fresh filename each time.
-File publication needs hard links. No accounts are modified. Real Instagram
-export compatibility remains unverified. See the [A02 contract](docs/architecture.md#a02-analysis).
-
-## A04 - Mutual Tracker
-
-A04 lists normalized usernames observed in both the follower and following
-datasets. Results are provisional, even with zero matches. Coverage is
-unknown and usernames can change or be reused. Verification is synthetic
-only. Real Instagram export compatibility remains unverified.
+### Compare both directions and inspect the graph
 
 ```powershell
-python -m instagram_toolkit.agents.a04 --export data/example
-python -m instagram_toolkit.agents.a04 --export data/example.zip --format json --output reports/a04.json
-python -m instagram_toolkit.agents.a04 --snapshot-id 11111111111141118111111111111111 --account synthetic --snapshot-dir snapshots
+& $py -m instagram_toolkit.agents.a02 --export $after.FullName
+& $py -m instagram_toolkit.agents.a04 @account --snapshot-id $new
+& $py -m instagram_toolkit.agents.e03 @account --snapshot-id $new --format json --output $graph
+& $py -m instagram_toolkit.agents.e04 --graph $graph --max-iterations 100
 ```
 
-Use the A02 options, exit codes and private file precautions above. Replace
-the sample ID and label with your own. Both lists must pass core validation.
-JSON v1 includes counts, source metadata, UTC analysis time, completeness
-and warnings. Each entry in `mutual` pairs the original `follower` and
-`following` records, including their separate optional event timestamps.
+| Observation | Expected result |
+| --- | --- |
+| Mutual usernames | `demo_c`, `demo_e` |
+| Following only | `demo_f` |
+| Followers only | `demo_b`, `demo_d` |
+| Following reciprocity | 2 of 3, or 66.67% |
+| Directed graph | 6 vertices including `@ego`, 7 edges |
+| Undirected projection | 5 links, 1 group |
 
-## A01 - Unfollower Tracker
+The single group reflects the star shape of the observed graph. **An ego
+export cannot reveal relationships among other accounts.** For a meaningful
+community analysis, supply authorized observations across multiple accounts.
 
-Compare **previous followers minus current followers** by normalized username.
-Capture two authorized exports for the same account, older first. The shared
-capture command accepts a directory, ZIP or supported follower JSON. It needs
-usable followers and preserves any following dataset for other agents.
-It prints the new snapshot ID to stdout. Check that each capture succeeds.
+## Input and output conventions
 
-```powershell
-$old = python -m instagram_toolkit.core.capture --account demo --export data/older.zip
-$new = python -m instagram_toolkit.core.capture --account demo --export data/newer.zip
-python -m instagram_toolkit.agents.a01 --account demo --previous-snapshot-id $old --current-snapshot-id $new
-```
+### Relationship exports
 
-Both commands default to the ignored `snapshots/` root. Pass the same
-`--snapshot-dir PATH` to all three invocations for a different private root.
-Use the same exact account label and distinct IDs with strictly increasing
-UTC acquisition times. These times record local import. Verify the actual
-export dates yourself, especially when importing historical archives.
+Request a JSON export for one account, including followers and following
+over the full date range. Keep the original filenames together in one
+directory. Point `--export` at the directory or a supported ZIP archive.
+Nested directories are supported. ZIP members are read without extraction.
 
-A01 defaults to text. Add `--format json --output reports/a01.json` for a
-new private UTF-8 report. JSON v1 includes both IDs, acquisition times,
-unique follower counts, analysis time, coverage, observed_unfollower_count
-and observed_unfollowers with original earlier relationship metadata.
-Following data is unnecessary. Equal lists and valid empty lists are allowed.
-Coverage is unknown. Missing usernames may reflect renames or incomplete
-exports, so even a zero result is provisional. No unfollow action is confirmed.
+| File | Accepted JSON |
+| --- | --- |
+| `followers.json` or `followers_1.json`, `followers_2.json`, … | Array or object containing a `relationships_followers` array |
+| `following.json` | Object containing a `relationships_following` array |
 
-Use --help for options and --log-level INFO for diagnostics. Bare A01 and
-logging-only invocations retain the existing no-op behavior. Exit codes are
-0 for success, 2 for argument errors, 3 for rejected input and 4 for storage
-or report failures. Keep plaintext snapshots and reports out of Git.
+Each row requires one object in `string_list_data`. Its `value` holds the
+username. Following rows can use `title` when `value` is absent. Optional
+timestamps represent Unix seconds. Numbered parts start at one and must
+be contiguous. HTML exports are unsupported.
 
-## A03 - New Follower Tracker
+A01 and A03 require only followers, so capture also accepts a single
+supported follower file. A02, A04, A06 and E03 need both directions for
+the current analysis. E04 accepts the same inputs or a graph file.
+See the [data contract](docs/architecture.md#local-relationship-data)
+for validation rules, archive limits and snapshot storage.
 
-Using the two snapshot IDs captured above, compute **current followers
-minus previous followers** by normalized username. Use the same account
-label and an earlier acquisition for the previous snapshot.
+### Graph JSON
 
-```powershell
-python -m instagram_toolkit.agents.a03 --account demo --previous-snapshot-id $old --current-snapshot-id $new
-```
-
-A03 accepts the same options and exit codes as A01. Add
-`--format json --output reports/a03.json` to save a new private report.
-JSON v1 includes both IDs, UTC acquisition times, analysis time, unique
-follower counts, coverage, `observed_new_follower_count` and
-`observed_new_followers`. Each appearance retains the current source row,
-original username and optional relationship timestamp. This count may
-exceed net growth if other usernames disappeared.
-
-Results are provisional, including zero appearances. Renames and incomplete
-exports can change which usernames appear. Neither a new appearance nor
-a relationship timestamp confirms a new follow action during the interval.
-
-## A06 - Account Auditor
-
-```powershell
-python -m instagram_toolkit.agents.a06 --export data/demo
-python -m instagram_toolkit.agents.a06 --account demo --snapshot-id $new --format json
-python -m instagram_toolkit.agents.a06 --account demo --current-snapshot-id $new --previous-snapshot-id $old --format json --output reports/audit.json
-```
-
-Supply both lists in a directory, ZIP or current snapshot. The audit counts
-unique normalized usernames, their intersection and each one-sided difference.
-Both followers and mutuals are divided by following to give the ratio and
-reciprocity respectively. JSON v1 uses a fraction for reciprocity and text
-uses a percentage. Zero following makes both metrics unavailable (JSON null).
-
-An optional earlier snapshot needs usable followers from the same account.
-Growth is current minus previous follower count, or null without history.
-Snapshots are ordered by acquisition time. Coverage is unknown, so all
-results are provisional. Duplicate warnings are summarized by list.
-Reports contain private aggregates. Shared output protection and exit
-codes apply. No account access or engagement estimates are involved.
-
-## E03 - Social Graph Analyzer
-
-```powershell
-python -m instagram_toolkit.agents.e03 --export data/demo
-python -m instagram_toolkit.agents.e03 --account demo --snapshot-id $new --format json --output reports/graph.json
-```
-
-Supply both lists in a directory, ZIP or snapshot. Followers point to
-`@ego`, and `@ego` points to followed usernames. This reserved ID keeps
-the central account separate from normalized usernames. Missing edges
-are unknown. No connections between third parties are inferred.
-
-JSON v1 lists sorted vertices with degrees, directed edges as
-`[source, target]`, reciprocal pairs once each, and weak components
-computed ignoring direction. Reports contain private usernames and
-relationships. Use ignored storage. Existing files are protected.
-
-All metrics are provisional. With n vertices and m directed edges,
-observed density is m / (n × (n − 1)). Reciprocity is the fraction of
-edges whose reverse is observed. Degree centrality is (in + out) /
-(2 × (n − 1)), normalized to [0, 1]. Two empty lists leave only the
-central vertex. Undefined metrics are unavailable in text and null in
-JSON. These measures describe the supplied graph, not network-wide coverage.
-
-## E04 - Community Detector
-
-```powershell
-python -m instagram_toolkit.agents.e04 --graph data/observed.json --max-iterations 100
-python -m instagram_toolkit.agents.e04 --graph data/observed.json --format json --output reports/groups.json
-python -m instagram_toolkit.agents.e04 --export data/demo
-python -m instagram_toolkit.agents.e04 --account demo --snapshot-id $new
-```
-
-Use authorized local JSON up to 32 MiB. Supply unique, case-sensitive,
-printable string IDs without outer whitespace, or E03 vertex objects with
-an id field. Declare both endpoints of every directed edge. No self-loops.
-Only vertices and edges are read. Example input follows.
+Use unique, printable, case-sensitive string IDs without outer whitespace.
+Declare every endpoint, including isolated vertices. Self-loops are rejected.
+E04 accepts local JSON up to 32 MiB, including E03 reports with vertex objects.
 
 ```json
-{"vertices":["a","b","c","d"],"edges":[["a","b"],["b","c"],["c","a"]]}
+{
+  "vertices": ["a", "b", "c", "d"],
+  "edges": [["a", "b"], ["b", "c"], ["c", "a"]]
+}
 ```
 
-Repeated and reciprocal edges collapse into one undirected link. Each
-vertex starts with its own label. A pass updates labels immediately in
-ascending degree then ID order. A tied incumbent stays, otherwise the
-smallest most frequent neighbor label wins. Convergence requires a pass
-without changes or no links. The default limit is 100 passes.
+Here `d` is isolated. Save the example as `data/observed.json` and run
+`& $py -m instagram_toolkit.agents.e04 --graph data/observed.json --format json`.
 
-Communities C1, C2 and so on are ordered by smallest member ID. Isolates
-remain singletons. Density divides internal links by possible unordered
-pairs. Modularity sums internal links divided by total links minus the
-squared share of total degree for each group. Undefined values appear as
-unavailable or JSON null. Membership is private and provisional. Missing
-edges are unknown. Ego exports, snapshots and E03 reports cannot support
-meaningful third-party community inference. Use ignored storage.
+E03 represents the account as `@ego`. Followers point toward it and following
+edges point away. E04 collapses repeated and reciprocal links into a single
+undirected edge, then updates labels in degree and ID order. It reports
+whether labels stabilized within the iteration limit (default 100).
+Community IDs are local to a partition.
 
-## Private release verification
+### Reports and privacy
 
-Run each step from the repository root with the development environment.
-The integration script captures synthetic data in temporary storage. It
-checks exact sets, arithmetic, graph coverage and the E03 to E04 handoff.
-The wheel script uses pip build isolation with setuptools, checks the
-archive against tracked package sources, installs offline in a temporary
-environment and checks all seven installed CLIs outside the checkout.
-Only the verified wheel is retained under ignored `dist/`. No upload occurs.
+- Text is the default. Use `--format json` for structured output and
+  `--output PATH` for a new UTF-8 file. Diagnostics go to stderr.
+  Use `--help` for each agent's options and `--log-level INFO` for diagnostics.
+- Exit codes are `0` for success, `2` for invalid arguments, `3` for rejected
+  inputs and `4` for storage or publication errors.
+- **Exports, snapshots and reports contain private plaintext.** Use only
+  authorized records. Keep them under ignored `data/`, `snapshots/` and
+  `reports/` directories or outside the checkout. Git exclusions do not
+  encrypt files or protect arbitrary output paths. Never attach personal
+  data to issues, screenshots or example reports.
+- Snapshot and report publication require hard-link support. Existing files
+  are protected against accidental overwrites. Snapshot checksums detect
+  corruption but cannot authenticate the source.
+
+## Architecture and engineering choices
+
+The repository contains one Python package with seven independent module
+entry points. Agents depend on shared core modules and never import one
+another. The core has no agent dependencies.
+
+| Layer | Responsibility |
+| --- | --- |
+| `instagram_toolkit/core/` | Bounded file reads, JSON parsing, normalization, validation, snapshots, graph structures and CLI utilities |
+| `instagram_toolkit/agents/` | Agent-specific calculations, result validation and presentation |
+| `tests/` | Standard-library `unittest` coverage with synthetic inputs |
+| `tools/` | Cross-agent integration and isolated wheel verification |
+
+Typed dataclasses retain relationship metadata. Set operations compare
+normalized usernames. Adjacency maps support directed graph metrics and
+iterative traversal. Stable ordering makes results reproducible for the same
+records, apart from generated IDs and timestamps. Python's standard library
+provides all runtime functionality. The wheel build uses setuptools.
+
+## Validation
+
+**117 tests passed in 18.381 seconds** during v1.0.0 validation. The synthetic
+integration workflow checked all seven CLIs against known relationships,
+including historical counts and graph membership. All seven installed
+entry points also passed smoke checks in a clean environment.
+
+You can reproduce the checks from a source checkout.
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe tools\integration.py
-.\.venv\Scripts\python.exe tools\verify_wheel.py
+& $py -m unittest discover -s tests -v
+& $py tools\integration.py
+& $py tools\verify_wheel.py
 ```
+
+The wheel check requires Git and access to the build backend. It inspects the
+package, installs it offline in a temporary environment and checks the
+installed CLIs. The verified wheel is saved under `dist/`.
+
+## Limitations and future work
+
+- **Acquisition depends on supplied exports.** No live API or browser
+  collection runs. Real Instagram export variants have not been verified.
+  A useful next step is local compatibility testing against authorized
+  exports, followed by synthetic fixtures for any newly observed schemas.
+- **Coverage is unknown.** Valid empty collections are supported. Missing,
+  malformed or partially parsed required lists stop analysis. Even valid
+  lists may omit relationships. Renames and username reuse affect comparisons.
+  Acquisition time records the import, so verify the original export order.
+- **Metrics describe observations.** Undefined ratios appear as unavailable
+  or JSON `null`. Missing edges remain unknown. Community assignments depend
+  on the observed links and deterministic tie-breaking.
+- **Large reports are held in memory.** Future work could evaluate streaming
+  output and clearer evidence of export chronology. See the
+  [technical debt backlog](docs/technical_debt.md) for trade-offs.
