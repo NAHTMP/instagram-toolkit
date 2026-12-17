@@ -1,7 +1,7 @@
 # Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. A01, A02, A03 and A04 compare
-locally supplied relationship records. The other three agents are CLI shells.
+A modular Python toolkit for Instagram analytics and automation. A01, A02, A03,
+A04 and A06 analyze local relationship records. E03 and E04 are CLI shells.
 No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
@@ -21,7 +21,7 @@ Replace the final module component with any ID below.
 | a02 | Non-Mutual Tracker | Instagram exports |
 | a03 | New Follower Tracker | Two follower snapshots |
 | a04 | Mutual Tracker | Instagram exports |
-| a06 | Account Auditor | Authorized API operations and local data |
+| a06 | Account Auditor | Local export or snapshot, optional earlier snapshot |
 | e03 | Social Graph Analyzer | Authorized relationship datasets |
 | e04 | Community Detector | Authorized relationship datasets |
 
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides the shared library used by A01, A02, A03 and A04.
+IT-02 provides the shared library used by A01, A02, A03, A04 and A06.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -181,3 +181,24 @@ exceed net growth if other usernames disappeared.
 Results are provisional, including zero appearances. Renames and incomplete
 exports can change which usernames appear. Neither a new appearance nor
 a relationship timestamp confirms a new follow action during the interval.
+
+## A06 - Account Auditor
+
+```powershell
+python -m instagram_toolkit.agents.a06 --export data/demo
+python -m instagram_toolkit.agents.a06 --account demo --snapshot-id $new --format json
+python -m instagram_toolkit.agents.a06 --account demo --current-snapshot-id $new --previous-snapshot-id $old --format json --output reports/audit.json
+```
+
+Supply both lists in a directory, ZIP or current snapshot. The audit counts
+unique normalized usernames, their intersection and each one-sided difference.
+Both followers and mutuals are divided by following to give the ratio and
+reciprocity respectively. JSON v1 uses a fraction for reciprocity and text
+uses a percentage. Zero following makes both metrics unavailable (JSON null).
+
+An optional earlier snapshot needs usable followers from the same account.
+Growth is current minus previous follower count, or null without history.
+Snapshots are ordered by acquisition time. Coverage is unknown, so all
+results are provisional. Duplicate warnings are summarized by list.
+Reports contain private aggregates. Shared output protection and exit
+codes apply. No account access or engagement estimates are involved.

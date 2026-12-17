@@ -39,3 +39,8 @@
   the earlier export may have been renamed, omitted or seen before that
   snapshot. Two snapshots cannot establish the first-ever follow date.
   Real-export compatibility remains unverified.
+
+## IT-07
+
+- Official API integration is deferred. A06 uses local relationship data only.
+  Unknown coverage and export timing can distort net follower changes.

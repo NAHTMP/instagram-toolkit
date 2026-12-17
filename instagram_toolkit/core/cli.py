@@ -29,13 +29,18 @@ def _path(value: str) -> Path:
     return Path(value)
 
 
-def relationship_arguments(description: str) -> argparse.Namespace:
+def relationship_arguments(description: str, *, history: bool = False) -> argparse.Namespace:
     parser = create_parser(description)
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--export", type=_path, metavar="PATH",
                         help="Local export directory or ZIP with both lists")
     inputs.add_argument("--snapshot-id", metavar="ID",
                         help="Stored snapshot ID (requires --account)")
+    if history:
+        inputs.add_argument("--current-snapshot-id", dest="snapshot_id",
+                            metavar="ID", help="Alias for --snapshot-id")
+        parser.add_argument("--previous-snapshot-id", metavar="ID",
+                            help="Earlier snapshot for net follower change")
     parser.add_argument("--account", metavar="LABEL", help="Account label")
     parser.add_argument("--snapshot-dir", type=_path, metavar="PATH",
                         help="Snapshot root (default: snapshots)")
@@ -51,6 +56,9 @@ def relationship_arguments(description: str) -> argparse.Namespace:
         parser.error("invalid arguments. See --help for supported options")
     if args.account is not None and not args.account.strip():
         parser.error("provide a nonblank account label")
+    if history and args.previous_snapshot_id is not None:
+        if not args.snapshot_id or not args.previous_snapshot_id.strip():
+            parser.error("history requires previous and current snapshot IDs")
     if args.snapshot_id is not None:
         if not args.snapshot_id or not args.account:
             parser.error("snapshot mode requires an ID and --account")
