@@ -1,8 +1,8 @@
 # Instagram Toolkit
 
-A modular Python toolkit for Instagram analytics and automation. IT-01
-provides independent command-line shells only. No account access,
-data collection or analysis runs.
+A modular Python toolkit for Instagram analytics and automation. A02 compares
+locally supplied relationship records. The other six agents are CLI shells.
+No account access or online collection runs.
 
 Run from the repository root with Python 3.14 and the existing virtual
 environment active. No installation or build is required.
@@ -15,7 +15,7 @@ python -m unittest discover -s tests -v
 
 Replace the final module component with any ID below.
 
-| Module | Agent | Planned input |
+| Module | Agent | Input or planned input |
 | --- | --- | --- |
 | a01 | Unfollower Tracker | Instagram exports |
 | a02 | Non-Mutual Tracker | Instagram exports |
@@ -43,7 +43,7 @@ original filenames. Put the ZIP, extracted directory or single JSON file
 under ignored `data/`. Run from the repository root. No sign-in, network
 access or extraction is performed by the toolkit.
 
-IT-02 provides a Python library. The seven CLI entry points remain shells.
+IT-02 provides the shared library used by A02.
 **Coverage is synthetic only. Real export compatibility is unverified.**
 
 ```python
@@ -71,3 +71,39 @@ lowercased and deduplicated. Missing, malformed and partial results fail
 the usability check. Snapshot v1 is local UTF-8 JSON under `snapshots/`.
 See [the core contract](docs/architecture.md#local-relationship-data)
 for field requirements, limits, errors, storage and agent integration.
+
+## A02 - Non-Mutual Tracker
+
+A02 computes **Following minus Followers** by normalized username. It lists
+accounts found only in the supplied following records. Results are always
+provisional. Missing records can reflect incomplete coverage, username
+changes or reuse. Zero differences cannot prove every relationship is mutual.
+
+From the checkout root, select one local source. For an extracted export or
+ZIP, include both JSON datasets from the same authorized account. A single
+one-direction file is insufficient. An account label is optional in this mode.
+
+```powershell
+python -m instagram_toolkit.agents.a02 --help
+python -m instagram_toolkit.agents.a02 --export data/example
+python -m instagram_toolkit.agents.a02 --export data/example.zip --format json --account synthetic --output reports/a02.json
+```
+
+For a saved snapshot, use its exact account label and ID. Replace the
+fictional ID below. The optional root defaults to `snapshots/` and contains
+the account directories.
+
+```powershell
+python -m instagram_toolkit.agents.a02 --snapshot-id 11111111111141118111111111111111 --account synthetic --snapshot-dir snapshots --format json --log-level INFO
+```
+
+Default text shows counts, normalized names and uncertainty. JSON v1 adds
+original references, timestamps, provenance and validation warnings.
+Results go to stdout or a new UTF-8 file. Diagnostics go to stderr.
+Exit codes are 0 for success, 2 for arguments, 3 for rejected input and 4
+for output failure. A logging-only invocation remains a successful no-op.
+
+**Reports contain private plaintext.** Use the ignored `reports/` directory
+or private storage outside the repository. Choose a fresh filename each time.
+File publication needs hard links. No accounts are modified. Real Instagram
+export compatibility remains unverified. See the [A02 contract](docs/architecture.md#a02-analysis).

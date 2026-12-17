@@ -178,3 +178,109 @@ Storage contains private plaintext. Atomic snapshot publication requires
 filesystem hard-link support. Concurrent attempts at the same destination
 allow one successful publication. Unsupported links raise SnapshotError.
 Real Instagram export compatibility remains unverified.
+
+## A02 analysis
+
+The A02 CLI reads one local directory or ZIP through acquisition.load_export,
+or calls snapshots.load(label, snapshot_id, root=...) for an existing snapshot.
+The keyword-only read root enables --snapshot-dir without changing the working
+directory or the default snapshot write location. The loader still verifies
+account scope, version, SHA-256 and semantic evidence. Supply the storage
+root above the hashed account folders. Use trusted private local directories.
+
+agents.a02.analyzer.analyze takes followers and following in that order.
+It checks direction, checks any supplied snapshot against the datasets and
+label, then calls require_usable for each direction before comparing names.
+Missing, malformed, partial and contradictory datasets fail. An evidenced
+empty follower array permits all supplied following records to appear as
+observed differences. A missing follower collection cannot do so.
+
+The analyzer builds a follower username set and filters the already ordered
+following tuple. Expected comparison time is O(F + G) for F followers and G
+following records. Extra space is O(F + D) for the set and D observed
+differences, plus retained warnings. Acquisition, core validation and JSON
+rendering have separate costs. Inputs remain unchanged. Determinism applies
+to ordering and counts. Each invocation stamps its own analysis time.
+
+### A02 JSON version 1
+
+| Fields | Meaning |
+| --- | --- |
+| agent, schema_version | A02 and integer 1 |
+| source_type, account_label | directory, zip, snapshot or in-memory library source and optional supplied label |
+| snapshot_id, acquired_at | Snapshot identifier and UTC acquisition time, both null for exports |
+| analyzed_at | UTC analysis time, independent of original export generation |
+| follower_count, following_count | Unique normalized records per direction |
+| mutual_count, non_mutual_count | Observed intersection and following-only counts, summing to following_count |
+| non_mutual | Ordered following relationships with account.username, account.original, occurred_at, source basename and zero-based index |
+| followers_completeness, following_completeness | Both unknown for every currently usable input |
+| provisional, uncertainty | True and a human-readable warning, including for zero differences |
+| warnings | Core issues including duplicate source locations |
+
+Times are ISO 8601 UTC values. An absent relationship time stays null.
+JSON keys are sorted. No result establishes current follow status. Username
+changes and reuse complicate historical comparisons. There is no network
+access or automated unfollowing. Synthetic fixtures alone have been tested.
+
+The CLI rejects conflicting modes and missing identification with exit 2.
+Exit 3 covers source and validation failures. Exit 4 covers output failures.
+File output creates missing parent directories, syncs a temporary file in
+the destination directory and publishes by hard link without replacement.
+A crash may leave a private temporary file. Standard output and files can
+contain private data. Keep them out of version control. Existing core input
+limits apply. Large outputs are materialized in memory.
+
+## Analytical result integrity
+
+Every public analytical result model must define and enforce its semantic
+invariants during construction and at relevant output boundaries. Frozen
+dataclasses alone do not establish semantic integrity. Future agents must
+include adversarial tests of direct construction and dataclass replacement
+in their initial implementation. Exercise nested object tampering and output
+rejection as well as successful results.
+
+### A02 result contract
+
+Result.validate() is the shared check for consumers. Construction (including
+dataclasses.replace) derives non_mutual_count and validates the entire result.
+Text and JSON rendering repeat the check before producing any content. The
+CLI publishes only the rendered string. A rejected result exits with code 3
+without writing stdout or opening the destination. Publication failures use
+exit 4. Existing files are protected by exclusive hard-link creation.
+
+- Identity is A02 and integer schema version 1. Counts are nonnegative
+  integers, excluding Booleans. Mutual count cannot exceed either input.
+  The non-mutual count equals the tuple length. Mutual plus non-mutual
+  equals following.
+- Relationships must pass core relationship and account validation. Their
+  normalized usernames must increase strictly. Each retained row occupies
+  a unique following.json index within the following count plus duplicates.
+  Gaps are possible because mutual rows are omitted. The validator rejects
+  inconsistencies without reordering or discarding rows.
+- Both coverage values must be Completeness.UNKNOWN. The provisional flag
+  must be true and the standard uncertainty warning must be present, even
+  for zero differences. Incomplete inputs cannot produce a successful result.
+- Warnings form an immutable tuple of validated duplicate issues with distinct
+  recognized source positions. Blocking issues are incompatible with success.
+  The result omits the full datasets and per-part row counts. Some provenance
+  checks therefore require the original input at analysis time.
+- Analysis and snapshot acquisition require UTC datetimes. Relationship times
+  use the core optional UTC whole-second contract. No chronological relationship
+  with export generation is assumed.
+
+### A02 source compatibility
+
+| source_type | account_label | snapshot_id | acquired_at |
+| --- | --- | --- | --- |
+| memory | Optional | Null | Null |
+| directory | Optional | Null | Null |
+| zip | Optional | Null | Null |
+| snapshot | Required | Canonical UUID4 hex | UTC datetime |
+
+Labels, when supplied, are nonblank UTF-8 strings up to 256 characters.
+The snapshot ID must be 32 lowercase hex characters with UUID version 4.
+A single file under the current core contract supplies only one direction
+and cannot be a successful A02 source. Other source types are rejected.
+The validator uses retained metadata without filesystem access. Internal
+consistency cannot authenticate original data or establish account coverage.
+Real Instagram export compatibility remains unverified.

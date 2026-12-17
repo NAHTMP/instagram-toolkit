@@ -102,8 +102,7 @@ def deserialize(raw: bytes) -> Snapshot:
         raise SnapshotError("corrupt snapshot") from None
 
 
-def _directory(label: str) -> Path:
-    root = Path("snapshots")
+def _directory(label: str, root: Path = Path("snapshots")) -> Path:
     folder = root / _label(label)
     for path in (root, folder):
         if path.is_symlink() or path.is_junction():
@@ -136,8 +135,11 @@ def save(snapshot: Snapshot) -> Path:
     return target
 
 
-def load(label: str, snapshot_id: str) -> Snapshot:
-    folder = _directory(label)
+def load(
+    label: str, snapshot_id: str, *, root: Path = Path("snapshots")
+) -> Snapshot:
+    """Read an account-scoped snapshot from the specified storage root."""
+    folder = _directory(label, root)
     try:
         if UUID(snapshot_id).hex != snapshot_id:
             raise ValueError
